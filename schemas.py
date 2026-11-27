@@ -1,17 +1,17 @@
+
+from datetime import datetime
+
 from pydantic import BaseModel, ConfigDict, Field, EmailStr
-from sqlalchemy import Column, Integer, String, Float
-from sqlalchemy.orm import declarative_base
+
 
 class Guest(BaseModel):
     name: str
     age: int
     rsvp: str
 
+
 class GuestResponse(Guest):
     id: int
-    name: str
-    age: int
-    rsvp: str
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -24,11 +24,11 @@ class Event(BaseModel):
     description: str
     status: str
 
+
 class EventResponse(Event):
     id: int
-    
-    model_config = ConfigDict(from_attributes=True)
 
+    model_config = ConfigDict(from_attributes=True)
 
 
 class Vendor(BaseModel):
@@ -38,18 +38,22 @@ class Vendor(BaseModel):
     cost: float
     status: str
 
+
 class VendorResponse(Vendor):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
+
 
 class VendorEventCreate(BaseModel):
     vendor_id: int
     event_id: int
     cost: float = Field(ge=0)
 
+
 class VendorEventCostUpdate(BaseModel):
     cost: float = Field(ge=0)
+
 
 class VendorAssignmentResponse(BaseModel):
     message: str
@@ -57,6 +61,7 @@ class VendorAssignmentResponse(BaseModel):
     vendor_id: int
     event_id: int
     cost: float
+
 
 class EventVendorResponse(BaseModel):
     vendor_id: int
@@ -67,23 +72,32 @@ class EventVendorResponse(BaseModel):
 
 class Expense(BaseModel):
     purpose: str
-    amount: float = Field(gt=0, description="Amount must be greater than zero")
+    amount: float = Field(
+        gt=0,
+        description="Amount must be greater than zero"
+    )
     category: str
     date: str
     status: str
-    event_id: int = Field(gt=0, description="Event ID must be greater than zero")
+    event_id: int = Field(
+        gt=0,
+        description="Event ID must be greater than zero"
+    )
+
 
 class ExpenseResponse(Expense):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
 
+
 class ExpensetotalResponse(BaseModel):
     total_expenses: float
 
 
 class EventStatusUpdate(BaseModel):
-    status : str
+    status: str
+
 
 class UserCreate(BaseModel):
     username: str = Field(min_length=3, max_length=50)
@@ -109,5 +123,18 @@ class Token(BaseModel):
 class UserRoleUpdate(BaseModel):
     role: str = Field(pattern="^(admin|user)$")
 
+
 class UserStatusUpdate(BaseModel):
     is_active: bool
+
+
+class UploadedFileResponse(BaseModel):
+    id: int
+    original_filename: str
+    content_type: str
+    file_size: int
+    event_id: int
+    uploaded_by: int
+    uploaded_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)

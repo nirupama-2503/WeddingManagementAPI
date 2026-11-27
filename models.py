@@ -1,7 +1,18 @@
 
+from datetime import datetime, timezone
 
 from database import Base, engine, get_db
-from sqlalchemy import Column, Integer, String, Float, Boolean, ForeignKey, Table, UniqueConstraint
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    Float,
+    Boolean,
+    ForeignKey,
+    Table,
+    UniqueConstraint,
+    DateTime
+)
 from sqlalchemy.orm import relationship
 
 
@@ -20,7 +31,13 @@ class GuestDB(Base):
     name = Column(String, nullable=False)
     age = Column(Integer, nullable=False)
     rsvp = Column(String, nullable=False)
-    events = relationship("EventDB",secondary=guest_events,back_populates="guests")
+
+    events = relationship(
+        "EventDB",
+        secondary=guest_events,
+        back_populates="guests"
+    )
+
 
 class EventDB(Base):
     __tablename__ = "events"
@@ -32,20 +49,41 @@ class EventDB(Base):
     venue = Column(String, nullable=False)
     description = Column(String, nullable=False)
     status = Column(String, nullable=False)
-    expenses = relationship("ExpenseDB",back_populates="event",cascade="all, delete-orphan")
-    guests = relationship("GuestDB",secondary=guest_events,back_populates="events")
-    vendor_assignments = relationship("VendorEventDB",back_populates="event",cascade="all, delete-orphan")
+
+    expenses = relationship(
+        "ExpenseDB",
+        back_populates="event",
+        cascade="all, delete-orphan"
+    )
+
+    guests = relationship(
+        "GuestDB",
+        secondary=guest_events,
+        back_populates="events"
+    )
+
+    vendor_assignments = relationship(
+        "VendorEventDB",
+        back_populates="event",
+        cascade="all, delete-orphan"
+    )
+
 
 class VendorDB(Base):
     __tablename__ = "vendors"
 
-    id = Column(Integer, primary_key=True, index =True)
+    id = Column(Integer, primary_key=True, index=True)
     vendor_name = Column(String, nullable=False)
     service_type = Column(String, nullable=False)
     contact_info = Column(String, nullable=False)
     cost = Column(Float, nullable=False)
     status = Column(String, nullable=False)
-    event_assignments = relationship("VendorEventDB",back_populates="vendor",cascade="all, delete-orphan")
+
+    event_assignments = relationship(
+        "VendorEventDB",
+        back_populates="vendor",
+        cascade="all, delete-orphan"
+    )
 
 
 class ExpenseDB(Base):
@@ -57,24 +95,51 @@ class ExpenseDB(Base):
     category = Column(String, nullable=False)
     date = Column(String, nullable=False)
     status = Column(String, nullable=False)
-    event_id = Column(Integer, ForeignKey("events.id"), nullable=False)
-    event = relationship("EventDB", back_populates="expenses")
+    event_id = Column(
+        Integer,
+        ForeignKey("events.id"),
+        nullable=False
+    )
 
+    event = relationship("EventDB", back_populates="expenses")
 
 
 class VendorEventDB(Base):
     __tablename__ = "vendor_events"
 
-    __table_args__ = (UniqueConstraint("vendor_id","event_id",name="uq_vendor_event"),)
+    __table_args__ = (
+        UniqueConstraint(
+            "vendor_id",
+            "event_id",
+            name="uq_vendor_event"
+        ),
+    )
+
     id = Column(Integer, primary_key=True, index=True)
 
-    vendor_id = Column(Integer, ForeignKey("vendors.id"), nullable=False)
-    event_id = Column(Integer, ForeignKey("events.id"), nullable=False)
+    vendor_id = Column(
+        Integer,
+        ForeignKey("vendors.id"),
+        nullable=False
+    )
+
+    event_id = Column(
+        Integer,
+        ForeignKey("events.id"),
+        nullable=False
+    )
 
     cost = Column(Float, nullable=False)
 
-    vendor = relationship("VendorDB", back_populates="event_assignments")
-    event = relationship("EventDB", back_populates="vendor_assignments")
+    vendor = relationship(
+        "VendorDB",
+        back_populates="event_assignments"
+    )
+
+    event = relationship(
+        "EventDB",
+        back_populates="vendor_assignments"
+    )
 
 
 class UserDB(Base):
@@ -86,5 +151,40 @@ class UserDB(Base):
     hashed_password = Column(String, nullable=False)
     role = Column(String, default="user", nullable=False)
     is_active = Column(Boolean, default=True, nullable=False)
+
+
+class UploadedFileDB(Base):
+    __tablename__ = "uploaded_files"
+
+    id = Column(Integer, primary_key=True, index=True)
+
+    original_filename = Column(String(255), nullable=False)
+    stored_filename = Column(String(255), unique=True, nullable=False)
+
+    content_type = Column(String(100), nullable=False)
+    file_size = Column(Integer, nullable=False)
+
+    file_path = Column(String(500), nullable=False)
+
+    event_id = Column(
+        Integer,
+        ForeignKey("events.id"),
+        nullable=False,
+        index=True
+    )
+
+    uploaded_by = Column(
+        Integer,
+        ForeignKey("users.id"),
+        nullable=False,
+        index=True
+    )
+
+    uploaded_at = Column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False
+    )
+
 
 Base.metadata.create_all(bind=engine)

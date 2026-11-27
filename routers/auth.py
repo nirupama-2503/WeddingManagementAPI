@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timedelta, timezone
@@ -7,8 +8,9 @@ import jwt
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from database import get_db
 from models import UserDB
-from schemas import UserCreate, UserResponse, Token 
+from schemas import UserCreate, UserResponse, Token
 from security import hash_password, verify_password
+from rate_limiter import limiter
 import logging
 
 logger = logging.getLogger(__name__)
@@ -19,23 +21,23 @@ oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl="/auth/login"
 )
 
+
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
 
     expire = datetime.now(timezone.utc) + timedelta(
-    minutes=settings.access_token_expire_minutes
-)
+        minutes=settings.access_token_expire_minutes
+    )
 
     to_encode.update({"exp": expire})
 
     encoded_jwt = jwt.encode(
-    to_encode,
-    settings.jwt_secret_key,
-    algorithm=settings.algorithm
-)
+        to_encode,
+        settings.jwt_secret_key,
+        algorithm=settings.algorithm
+    )
 
     return encoded_jwt
-
 
 
 def get_current_user(
@@ -85,6 +87,7 @@ def get_current_user(
 def require_admin(
     current_user: UserDB = Depends(get_current_user)
 ) -> UserDB:
+
     if current_user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -109,7 +112,9 @@ def register_user(
     ).first()
 
     if existing_user:
-        logger.warning("Registration failed: username or email already registered")
+        logger.warning(
+            "Registration failed: username or email already registered"
+        )
 
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -130,21 +135,27 @@ def register_user(
 
     except IntegrityError:
         db.rollback()
-        logger.warning("Registration failed due to database integrity conflict")
+        logger.warning(
+            "Registration failed due to database integrity conflict"
+        )
 
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="Username or email already registered"
         )
 
-    logger.info("User registered successfully: user_id=%s", new_user.id)
+    logger.info(
+        "User registered successfully: user_id=%s",
+        new_user.id
+    )
 
     return new_user
 
 
-
 @router.post("/login", response_model=Token)
+@limiter.limit("5/minute")
 def login_user(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db)
 ):
@@ -165,7 +176,10 @@ def login_user(
         )
 
     if not user.is_active:
-        logger.warning("Login failed: inactive user account, user_id=%s", user.id)
+        logger.warning(
+            "Login failed: inactive user account, user_id=%s",
+            user.id
+        )
 
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -176,7 +190,10 @@ def login_user(
         {"sub": str(user.id)}
     )
 
-    logger.info("User login successful: user_id=%s", user.id)
+    logger.info(
+        "User login successful: user_id=%s",
+        user.id
+    )
 
     return {
         "access_token": access_token,
