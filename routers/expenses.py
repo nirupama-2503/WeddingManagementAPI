@@ -109,8 +109,8 @@ def get_total_expenses(
     ).scalar()
 
     return {
-        "total_expenses": total_expenses
-    }
+    "total_expenses": total_expenses or 0.0
+}
 
 
 @router.get("/{expense_id}", status_code=200, response_model=ExpenseResponse)

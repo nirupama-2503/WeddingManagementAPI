@@ -3,6 +3,9 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
+from models import UserDB
+from security import hash_password
+from routers.auth import create_access_token
 
 from database import get_db
 from models import UserDB
@@ -167,3 +170,6 @@ def update_user_status(
     db.refresh(user)
 
     return user
+
+
+

@@ -1,7 +1,7 @@
 
 from datetime import datetime, timezone
 
-from database import Base, engine, get_db
+from database import Base
 from sqlalchemy import (
     Column,
     Integer,
@@ -187,4 +187,4 @@ class UploadedFileDB(Base):
     )
 
 
-Base.metadata.create_all(bind=engine)
+
